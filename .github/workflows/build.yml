@@ -1,0 +1,29 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak ZIP
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -ne 1 ]; then
+            echo "::error::Harus ada tepat satu file .zip di halaman utama repository (ditemukan ${#zips[@]})"
+            exit 1
+          fi
+          unzip -q "${zips[0]}" -d src
+          test -f src/settings.gradle.kts
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - run: gradle -p src assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RoStudioX-debug
+          path: src/app/build/outputs/apk/debug/*.apk
